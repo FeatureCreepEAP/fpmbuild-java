@@ -1,5 +1,7 @@
 # FPMBuild Java
 
+FPMBuild is heavily influenced by Red Hat’s `rpmbuild`.
+
 FPMBuild Java is the Java 25 replacement for the old Ruby/JRuby FPMBuild implementation.
 There is no JRuby runtime and no Ruby spec parser in the new tool.
 
@@ -179,49 +181,28 @@ Run on JDK 25 with:
 mvn clean test
 ```
 
-## SuperInjection
+## Native loader metadata
 
-`SuperInjection` is an opt-in spec header for post-build Minecraft superloader compatibility:
+Packaging preserves project-supplied descriptors but never generates native loader metadata or bridge classes. Use the universal platform wrapper for host integration.
 
-```spec
-SuperInjection: true
+### Nested GAME bundles in `%build`
+
+```
+cd %{?sources_location}/demo
+# One combined release:
+buildfpm --outer ../bridge/combined.jar --nested target/demo-game.jar
+
+# Alternatively, separate host releases:
+buildfpm --variant forge --outer ../bridge/forge.jar --nested target/demo-*-forge.jar --nested libs/helper.jar
+buildfpm . --variant neoforge --outer ../bridge/neo.jar --nested target/demo-*-neoforge.jar
 ```
 
-It runs after Maven/Gradle has produced the selected primary JAR and before FPMBuild packages that JAR. It never changes source files or the FeatureCreep `module.xml`/`module.json`.
+Build inputs first. Bundle mode takes an optional source project (default: current directory, or SOURCES at the spec build root). It skips project artifact selection, automatic builds and SuperInjection. All JAR paths are absolute or relative to the current `%build` directory, not the project argument. A glob in the final path component must match exactly one file. Use one `--outer` for the early-service JAR and one `--nested` per GAME JAR. Payload basenames must match `[A-Za-z0-9][A-Za-z0-9._+-]*[.]jar` and be unique ignoring case. The outer manifest and services remain at top level. Unmodified payloads and a UTF-8 `game.list` (one basename per line in declaration order) go under `META-INF/featurecreep/`.
 
-Injection only occurs when the final JAR contains both:
+Omit `--variant` for the standard filename `<name>-<version>-<release>.noarch.fpm.jar`. Use a distinct variant for each additional output to avoid overwriting files. `--variant` adds `-NAME` before `.noarch` to the BUILD ZIP, FPM and SFPM filenames. Install **only** `FPMS/<name>-<version>-<release>[-<variant>].noarch.fpm.jar`, an identical copy of the FPM. Source packages include the spec and selected source tree, not external bridge sources.
 
-1. a Mixin config declaration (`MixinConfigs`, `SpongeMixinConfig`, or `FeatureCreep-Mixin-Configs`), and
-2. a mod ID. `FeatureCreep-Mod-Id` takes priority; if it is absent, the JBoss module descriptor `name` is used as the mod ID.
+### Minecraft spec commands
 
-`module.xml` is preferred. `module.json` is also accepted for compatibility.
+`build_universal BRIDGE MODULE` builds the Minecraft Maven module and compiles the host services into `BRIDGE/target/universal.jar`. Pass this file to `buildfpm --outer` and the Forge classifier to `--nested`. Build sequentially when sharing a bridge directory.
 
-When enabled and eligible, the final JAR receives:
-
-- `META-INF/neoforge.mods.toml`, including the mod ID and `[[mixins]]` entries.
-- An empty Java class annotated with `net.neoforged.fml.common.Mod("<modid>")`.
-- `META-INF/mods.toml` for MinecraftForge.
-- An empty Java class annotated with `net.minecraftforge.fml.common.Mod("<modid>")`.
-- `META-INF/sponge_plugins.json` with a generated empty entrypoint class.
-- `MixinConfigs: ...` in `META-INF/MANIFEST.MF`.
-- `fabric.mod.json` with ID/version/mixins and **no Fabric entrypoints**.
-
-Generated bridge classes are built with the Java 25 Class-File API. The final JAR is rewritten atomically. Existing JAR signing sidecars under `META-INF` are removed because post-build mutation invalidates those signatures.
-
-Direct command for testing a built JAR:
-
-```bash
-fpmbuild superinject --spec SPECS/my-mod.spec --jar build/libs/my-mod.jar --json
-```
-
-## SuperInjection ownership marker
-
-When `SuperInjection: true` actually injects superloader compatibility metadata, FPMBuild also writes:
-
-```text
-META-INF/featurecreep/not-superloader-owned
-```
-
-The file marks the JAR as **FeatureCreep-owned**. Fabric/Forge/NeoForge/Sponge metadata in the same JAR exists only to expose Sponge Mixin configuration to those superloaders. FeatureCreep Loader v12 checks this marker before `GameProvider.isSuperLoaderModZip(...)`, so the JAR is still discovered and loaded as a JBoss module.
-
-The marker currently contains a small UTF-8 properties-style payload with the format version, owner, compatibility-only purpose, injected mod ID, and source module descriptor.
+`tutorial_packaging resolve MODULE` runs Maven dependency preparation before a normal `buildfpm_maven` build. `tutorial_packaging installable FILE.fpm` produces the installable `.fpm.jar` after packaging. Use project-relative paths with forward slashes. The project wrappers in `bin/project` require JDK 25 and Maven.

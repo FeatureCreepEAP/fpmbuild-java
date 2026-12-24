@@ -1,0 +1,54 @@
+#!/bin/sh
+if test -x /usr/xpg4/bin/sh && test "${FC_POSIX_SH-}" != 1; then
+    FC_POSIX_SH=1; export FC_POSIX_SH
+    exec /usr/xpg4/bin/sh "$0" "$@"
+fi
+unset FC_POSIX_SH
+set -eu
+{
+    echo "We trust you have received the usual lecture from the local System"
+    echo "Administrator. It usually boils down to these three things:"
+    echo "	#1) Respect the privacy of others."
+    echo "	#2) Think before you type."
+    echo "	#3) With great power comes great responsibility."
+} >&2
+unset CDPATH
+
+# fpmbuild-version=0.0.1
+# Maven Central release used by this repository. POSIX shell variable names cannot contain '-', so the executable variable is fpmbuild_version.
+fpmbuild_version="0.0.1"
+
+# Optional environment override for CI/agents without editing this file.
+if [ -n "${FPMBUILD_VERSION:-}" ]; then
+    fpmbuild_version="$FPMBUILD_VERSION"
+fi
+
+SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
+JAVA_BIN="java"
+if [ -n "${JAVA_HOME:-}" ]; then
+    JAVA_BIN="$JAVA_HOME/bin/java"
+fi
+
+if ! "$JAVA_BIN" -version >/dev/null 2>&1; then
+    echo "FPMBuild requires Java 25+. Set JAVA_HOME or put java on PATH." >&2
+    exit 1
+fi
+
+M2_REPOSITORY="${M2_REPOSITORY:-${HOME}/.m2/repository}"
+FPMBUILD_GROUP_PATH="com/asbestosstar/fpmbuild-java"
+FPMBUILD_JAR="$M2_REPOSITORY/$FPMBUILD_GROUP_PATH/$fpmbuild_version/fpmbuild-java-$fpmbuild_version.jar"
+
+if [ ! -f "$FPMBUILD_JAR" ]; then
+    echo "FPMBuild $fpmbuild_version is not in the local Maven repository." >&2
+    echo "Downloading from Maven Central to: $FPMBUILD_JAR" >&2
+    mvn -B dependency:get "-Dartifact=com.asbestosstar:fpmbuild-java:$fpmbuild_version" -Dtransitive=false "-Dmaven.repo.local=$M2_REPOSITORY" "-DremoteRepositories=${FPMBUILD_REPOSITORY:-https://repo1.maven.org/maven2}"
+fi
+
+# Preserve the classic tutorial invocation: ./fpmbuild -ba SPECS/NAME-VERSION.spec
+# The Java FPMBuild legacy form expects the repository root before -ba.
+if [ "${1:-}" = "-ba" ]; then
+    exec "$JAVA_BIN" -jar "$FPMBUILD_JAR" "$SCRIPT_DIR" "$@"
+fi
+
+# Modern FPMBuild commands (inspect-project, build, agent --stdio, etc.) are passed through unchanged.
+exec "$JAVA_BIN" -jar "$FPMBUILD_JAR" "$@"

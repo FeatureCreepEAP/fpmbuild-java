@@ -61,5 +61,5 @@ final class MavenProjectInspector {
     private static String first(Element e,String... names){for(String n:names){String v=nested(e,n);if(!v.isBlank())return v;}return "";}
     private static String nested(Element e,String... path){Element cur=e;for(String p:path){Element next=null;for(Node n=cur.getFirstChild();n!=null;n=n.getNextSibling())if(n instanceof Element ce&&ce.getTagName().equals(p)){next=ce;break;}if(next==null)return "";cur=next;}return cur.getTextContent().strip();}
     private static String resolve(String value, Map<String,String> props){ if(value==null)return ""; String out=value; for(int round=0;round<8;round++){String before=out;for(var e:props.entrySet())out=out.replace("${"+e.getKey()+"}",e.getValue());if(before.equals(out))break;}return out;}
-    private static boolean isWindows(){return System.getProperty("os.name","").toLowerCase().contains("win");}
+    private static boolean isWindows(){return java.io.File.separatorChar == '\\';}
 }

@@ -14,7 +14,6 @@ import fpmbuild.project.ProjectInspector;
 import fpmbuild.spec.MacroExpander;
 import fpmbuild.spec.Spec;
 import fpmbuild.spec.SpecParser;
-import fpmbuild.superinject.SuperInjector;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,7 +52,6 @@ public final class Main {
             case "build" -> buildSpec(Path.of(a.option("root",".")),Path.of(required(a,"spec")),a.option("dist",System.getenv().getOrDefault("FPMBUILD_DIST","fc12")),a.flag("quiet"));
             case "inspect-jar" -> inspectJar(a);
             case "bytecode-context" -> bytecodeContext(a);
-            case "superinject" -> superInject(a);
             case "shutdown" -> Json.object("shutdown",true);
             default -> throw new IllegalArgumentException("Unknown command: "+command);
         };}
@@ -73,26 +71,10 @@ public final class Main {
         out.put("project", Maps.project(p));
         out.put("jar", new JarInspector().inspect(p.primaryArtifact()));
         out.put("fcdependencies", p.fcDependencies());
-        out.put("mutationBackend", "java.lang.classfile");
-        out.put("mutationStatus", "active for spec SuperInjection post-build metadata/classes");
-        out.put("safety", "SuperInjection rewrites the final JAR atomically and reports input/output SHA-256");
+        out.put("mutationStatus", "read-only");
         return out;
     }
 
-
-    private static Map<String,Object> superInject(Arguments a) throws Exception {
-        Path specPath = Path.of(required(a,"spec"));
-        Spec spec = new SpecParser().parse(specPath);
-        Path jar;
-        String explicit = a.option("jar","");
-        if (!explicit.isBlank()) jar = Path.of(explicit);
-        else {
-            ProjectInfo p = new ProjectInspector().inspect(Path.of(a.option("path",".")));
-            if (p.primaryArtifact() == null) throw new IllegalArgumentException("No built JAR found; pass --jar or build the project first");
-            jar = p.primaryArtifact();
-        }
-        return new SuperInjector().inject(jar,spec).toMap();
-    }
 
     private static Map<String,Object> inspectJar(Arguments a) throws Exception {
         Path jar;
@@ -104,7 +86,7 @@ public final class Main {
         BuildContext ctx=new BuildContext(root,dist);Spec spec=new SpecParser().parse(specPath);SpecBuildEngine.BuildResult r=new SpecBuildEngine().build(spec,ctx,quiet);Map<String,Object> out=new LinkedHashMap<>();out.put("spec",Maps.spec(spec));out.put("root",ctx.root().toString());out.put("dist",ctx.dist());out.put("packages",r.packages());return out;
     }
     private static Map<String,Object> inspectSpec(Path specPath,Path root,String dist) throws Exception {Spec s=new SpecParser().parse(specPath);BuildContext ctx=new BuildContext(root,dist);Map<String,Object> out=Maps.spec(s);out.put("expandedRelease",new MacroExpander(s,ctx).value("release"));return out;}
-    private static Map<String,Object> capabilities(){Map<String,Object> out=new LinkedHashMap<>();out.put("name","fpmbuild-java");out.put("version","0.0.1-SNAPSHOT");out.put("java",Runtime.version().feature());out.put("requiredJava",25);out.put("buildTools",List.of("maven","gradle"));out.put("commands",List.of("inspect-spec","inspect-project","build-project","build","artifacts","inspect-jar","bytecode-context","superinject","agent --stdio"));out.put("legacyCli","<root> -ba <spec>");out.put("agentProtocol","JSON Lines over stdin/stdout");out.put("classFileApiAvailable",classFileApiAvailable());out.put("bytecodeMutation","java.lang.classfile active for SuperInjection bridge generation");return out;}
+    private static Map<String,Object> capabilities(){Map<String,Object> out=new LinkedHashMap<>();out.put("name","fpmbuild-java");out.put("version","0.0.1-SNAPSHOT");out.put("java",Runtime.version().feature());out.put("requiredJava",25);out.put("buildTools",List.of("maven","gradle"));out.put("commands",List.of("inspect-spec","inspect-project","build-project","build","artifacts","inspect-jar","bytecode-context","agent --stdio"));out.put("legacyCli","<root> -ba <spec>");out.put("agentProtocol","JSON Lines over stdin/stdout");out.put("classFileApiAvailable",classFileApiAvailable());return out;}
     private static boolean classFileApiAvailable(){try{Class.forName("java.lang.classfile.ClassFile");return true;}catch(ClassNotFoundException e){return false;}}
     private static String required(Arguments a,String key){String v=a.option(key,"");if(v.isBlank())throw new IllegalArgumentException("--"+key+" is required");return v;}
     private static void human(String command,Map<String,Object> result){if(command.equals("inspect-project")||command.equals("artifacts")){System.out.println("Build tool: "+result.get("tool"));System.out.println("Project: "+result.get("root"));System.out.println("Primary JAR: "+result.get("primaryArtifact"));System.out.println("FCDependencies: "+result.get("fcdependencies"));return;}if(command.equals("inspect-jar")){System.out.println("JAR: "+result.get("path"));System.out.println("SHA-256: "+result.get("sha256"));System.out.println("Classes: "+result.get("classes"));return;}System.out.println(Json.stringify(result));}
@@ -124,14 +106,11 @@ Modern CLI:
   fpmbuild inspect-jar --jar FILE [--json]
   fpmbuild inspect-jar --path PROJECT [--json]
   fpmbuild bytecode-context --path PROJECT [--json]
-  fpmbuild superinject --spec FILE (--jar FILE | --path PROJECT) [--json]
   fpmbuild agent --stdio
-
-Spec header:
-  SuperInjection: true   # post-build superloader metadata/class injection
 
 Spec build commands:
   buildfpm <project> [--build] [--task TASK]
+  buildfpm [project] [--variant NAME] --outer JAR --nested JAR [--nested JAR ...]
   buildfpm_maven <project> [--build] [--task GOAL]
   buildfpm_gradle <project> [--build] [--task TASK]
 

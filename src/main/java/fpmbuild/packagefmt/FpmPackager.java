@@ -18,18 +18,29 @@ public final class FpmPackager {
 
     public Result packageProject(Spec spec, BuildContext context, ProjectInfo project) throws IOException {
         if (project.primaryArtifact() == null) throw new IllegalArgumentException("No built JAR found for " + project.root());
+        return assemble(spec, context, project.root(), project.primaryArtifact(), null);
+    }
+
+    public Result packageBundle(Spec spec, BuildContext context, Path project, GameBundle bundle) throws IOException {
+        Result result = assemble(spec, context, project, bundle.outer(), bundle);
+        Files.copy(result.binaryFpm(), Path.of(result.binaryFpm() + ".jar"), StandardCopyOption.REPLACE_EXISTING);
+        return result;
+    }
+
+    private Result assemble(Spec spec, BuildContext context, Path project, Path artifact, GameBundle bundle) throws IOException {
         context.ensureDirectories();
         FileTrees.deleteContents(context.buildRoot());
         Path packing=context.buildRoot().resolve("packing");
         Path mods=context.buildRoot().resolve("mods");
         Files.createDirectories(packing);Files.createDirectories(mods);
 
-        ZipTools.extractJar(project.primaryArtifact(), packing);
+        ZipTools.extractJar(artifact, packing);
+        if (bundle != null) bundle.stage(packing);
         Files.copy(spec.path(), packing.resolve(spec.path().getFileName()), StandardCopyOption.REPLACE_EXISTING);
 
-        copyPrivateLibs(project.root(), mods);
+        if (bundle == null) copyPrivateLibs(project, mods);
         MacroExpander macros = new MacroExpander(spec, context);
-        String base=spec.name()+"-"+spec.version()+"-"+macros.value("release")+".noarch";
+        String base=spec.name()+"-"+spec.version()+"-"+macros.value("release")+ (bundle == null || bundle.variant() == null ? "" : "-" + bundle.variant()) + ".noarch";
         Path modZip=mods.resolve(base+".zip");
         ZipTools.zipDirectory(packing,modZip);
         Files.copy(modZip, context.build().resolve(modZip.getFileName()), StandardCopyOption.REPLACE_EXISTING);
@@ -40,12 +51,13 @@ public final class FpmPackager {
         Path sfpmRoot=context.buildRoot().resolve("sfpm");
         Files.createDirectories(sfpmRoot);
         Files.copy(spec.path(), sfpmRoot.resolve(spec.path().getFileName()), StandardCopyOption.REPLACE_EXISTING);
-        Path projectDst=sfpmRoot.resolve(project.root().getFileName());
-        FileTrees.copySourceTree(project.root(),projectDst);
+        if (bundle != null && project.equals(context.root())) project = context.sources();
+        Path projectDst=sfpmRoot.resolve(project.getFileName());
+        FileTrees.copySourceTree(project,projectDst);
         Path sfpm=context.sfpms().resolve(base+".sfpm");
         ZipTools.zipDirectory(sfpmRoot,sfpm);
         FileTrees.deleteContents(context.buildRoot());
-        return new Result(fpm,sfpm,context.build().resolve(modZip.getFileName()),project.primaryArtifact());
+        return new Result(fpm,sfpm,context.build().resolve(modZip.getFileName()),artifact);
     }
 
     private static void copyPrivateLibs(Path project, Path mods) throws IOException {

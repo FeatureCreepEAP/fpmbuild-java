@@ -32,9 +32,5 @@ public record Spec(Path path, Map<String, List<String>> headers, Map<String, Lis
     public String license() { return header("license"); }
     public String url() { return header("url"); }
     public String source0() { return header("source0"); }
-    public boolean superInjection() {
-        String value = header("superinjection").trim().toLowerCase(java.util.Locale.ROOT);
-        return value.equals("true") || value.equals("yes") || value.equals("on") || value.equals("1");
-    }
     public String description() { return String.join(System.lineSeparator(), section("description")).strip(); }
 }

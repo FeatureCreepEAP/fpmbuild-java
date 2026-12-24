@@ -35,6 +35,6 @@ public final class CommandRunner {
     private static List<String> shellCommand(String command) {
         String os = System.getProperty("os.name", "").toLowerCase();
         if (os.contains("win")) return List.of("cmd.exe", "/d", "/s", "/c", command);
-        return List.of("/bin/sh", "-lc", command);
+        return List.of("/bin/sh", "-c", command);
     }
 }

@@ -49,7 +49,8 @@ public final class ProjectBuilder {
         return out;
     }
 
-    private static List<String> executablePrefix(String exe) {
+    static List<String> executablePrefix(String exe) {
+        if (isWindows() && exe.equals("mvn")) exe = "mvn.cmd";
         if (isWindows() && (exe.toLowerCase().endsWith(".cmd") || exe.toLowerCase().endsWith(".bat"))) {
             return new ArrayList<>(List.of("cmd.exe", "/d", "/c", exe));
         }
@@ -61,5 +62,5 @@ public final class ProjectBuilder {
         return new ArrayList<>(List.of(exe));
     }
 
-    private static boolean isWindows() { return System.getProperty("os.name", "").toLowerCase().contains("win"); }
+    private static boolean isWindows() { return java.io.File.separatorChar == '\\'; }
 }
