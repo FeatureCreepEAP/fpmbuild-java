@@ -5,6 +5,6 @@
 1>&2 echo 	#2) Think before you type.
 1>&2 echo 	#3) With great power comes great responsibility.
 setlocal
-set JAR=%~dp0..\target\fpmbuild-java-0.0.1-SNAPSHOT.jar
+set JAR=%~dp0..\target\fpmbuild-java-12.4.jar
 if not "%FPMBUILD_JAR%"=="" set JAR=%FPMBUILD_JAR%
 java -jar "%JAR%" %*

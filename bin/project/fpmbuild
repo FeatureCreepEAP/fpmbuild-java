@@ -14,9 +14,9 @@ set -eu
 } >&2
 unset CDPATH
 
-# fpmbuild-version=0.0.1
+# fpmbuild-version=12.4
 # Maven Central release used by this repository. POSIX shell variable names cannot contain '-', so the executable variable is fpmbuild_version.
-fpmbuild_version="0.0.1"
+fpmbuild_version="12.4"
 
 # Optional environment override for CI/agents without editing this file.
 if [ -n "${FPMBUILD_VERSION:-}" ]; then

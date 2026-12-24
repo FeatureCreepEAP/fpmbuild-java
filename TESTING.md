@@ -12,7 +12,7 @@ primary-JAR selection, JSON protocol behavior, and FPM/SFPM packaging.
 For protocol smoke testing:
 
 ```sh
-printf '%s\n' '{"id":1,"command":"capabilities"}' | java -jar target/fpmbuild-java-0.0.1-SNAPSHOT.jar agent --stdio
+printf '%s\n' '{"id":1,"command":"capabilities"}' | java -jar target/fpmbuild-java-12.4.jar agent --stdio
 ```
 
 For Gradle projects, tests should include both Groovy and Kotlin DSL projects and at least one

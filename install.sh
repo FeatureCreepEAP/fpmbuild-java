@@ -6,7 +6,7 @@ fi
 unset FC_POSIX_SH
 set -eu
 ROOT=${1:-.}
-JAR=target/fpmbuild-java-0.0.1.jar
+JAR=target/fpmbuild-java-12.4.jar
 if [ ! -f "$JAR" ]; then echo "Build first: mvn clean package" >&2; exit 1; fi
 mkdir -p "$ROOT/.fpmbuild"
 cp "$JAR" "$ROOT/.fpmbuild/fpmbuild-java.jar"

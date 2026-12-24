@@ -15,7 +15,7 @@ class GradleProjectInspectorTest {
 
     @Test void detectsFcdependenciesPluginAndRunTasksOn26_1_2() throws Exception {
         ProjectInfo info = inspect("""
-                plugins { id("com.asbestosstar.fcdependencies") version "0.0.1" }
+                plugins { id("com.asbestosstar.fcdependencies") version "12.4" }
                 fcdependencies { minecraftVersion = "26.1.2" }
                 """);
         assertEquals(true, info.details().get("fcdependenciesPlugin"));
@@ -47,7 +47,7 @@ class GradleProjectInspectorTest {
     }
 
     @Test void missingVersionDoesNotSupportRunTasks() throws Exception {
-        ProjectInfo info = inspect("plugins { id(\"com.asbestosstar.fcdependencies\") version \"0.0.1\" }");
+        ProjectInfo info = inspect("plugins { id(\"com.asbestosstar.fcdependencies\") version \"12.4\" }");
         assertEquals("", info.details().get("minecraftVersion"));
         assertEquals(false, info.details().get("supportsRunTasks"));
         assertEquals(true, info.details().get("fcdependenciesPlugin"));

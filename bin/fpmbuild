@@ -13,5 +13,5 @@ set -eu
     echo "	#3) With great power comes great responsibility."
 } >&2
 SELF_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd)
-JAR=${FPMBUILD_JAR:-"$SELF_DIR/../target/fpmbuild-java-0.0.1.jar"}
+JAR=${FPMBUILD_JAR:-"$SELF_DIR/../target/fpmbuild-java-12.4.jar"}
 exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$JAR" "$@"

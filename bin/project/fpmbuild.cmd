@@ -6,10 +6,10 @@
 1>&2 echo 	#3) With great power comes great responsibility.
 setlocal EnableExtensions
 
-rem fpmbuild-version=0.0.1
+rem fpmbuild-version=12.4
 rem Maven Central release used by this repository.
 set "FPMBUILD_VERSION_ENV=%FPMBUILD_VERSION%"
-set "fpmbuild-version=0.0.1"
+set "fpmbuild-version=12.4"
 set "FPMBUILD_VERSION=%fpmbuild-version%"
 if not "%FPMBUILD_VERSION_ENV%"=="" set "FPMBUILD_VERSION=%FPMBUILD_VERSION_ENV%"
 

@@ -5,7 +5,7 @@
 
   <groupId>com.asbestosstar</groupId>
   <artifactId>fpmbuild-java</artifactId>
-  <version>0.0.1</version>
+  <version>12.4</version>
   <packaging>jar</packaging>
   <name>FPMBuild Java</name>
   <description>Java 25 replacement for the Ruby FPMBuild tool</description>

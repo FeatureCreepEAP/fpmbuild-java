@@ -20,7 +20,7 @@ mvn clean package
 Run it with:
 
 ```sh
-java -jar target/fpmbuild-java-0.0.1-SNAPSHOT.jar help
+java -jar target/fpmbuild-java-12.4.jar help
 ```
 
 or use `bin/fpmbuild` / `bin/fpmbuild.cmd`.
@@ -206,3 +206,13 @@ Omit `--variant` for the standard filename `<name>-<version>-<release>.noarch.fp
 `build_universal BRIDGE MODULE` builds the Minecraft Maven module and compiles the host services into `BRIDGE/target/universal.jar`. Pass this file to `buildfpm --outer` and the Forge classifier to `--nested`. Build sequentially when sharing a bridge directory.
 
 `tutorial_packaging resolve MODULE` runs Maven dependency preparation before a normal `buildfpm_maven` build. `tutorial_packaging installable FILE.fpm` produces the installable `.fpm.jar` after packaging. Use project-relative paths with forward slashes. The project wrappers in `bin/project` require JDK 25 and Maven.
+
+## Branch and release policy
+
+`main` tracks the current Extended Support Release (ESR). Like Firefox, we maintain a stable release line alongside ongoing development. Every eighth major version starting with 4 is an ESR: 4, 12, 20, 28, 36, and so on.
+
+ESR point releases, such as 12.4, backport bug fixes from `nightly`. They generally do not include new features. Test ESR fixes on `main`.
+
+`nightly` is the development branch for new features and fixes. Major versions between ESRs, including 13, are nightly releases. Target new features at `nightly` and identify fixes suitable for backporting to `main`.
+
+See [BRANCHES.md](BRANCHES.md).
