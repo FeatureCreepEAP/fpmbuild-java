@@ -216,3 +216,7 @@ ESR point releases, such as 12.4, backport bug fixes from `nightly`. They genera
 `nightly` is the development branch for new features and fixes. Major versions between ESRs, including 13, are nightly releases. Target new features at `nightly` and identify fixes suitable for backporting to `main`.
 
 See [BRANCHES.md](BRANCHES.md).
+
+## Publishing a release
+
+With JDK 25, run `mvn clean verify`. Commit the release version in `pom.xml`, then push a matching numeric tag (for example, `v12.4`). The GitHub Actions workflow runs the tests and uploads the executable JAR, sources, Javadoc, and POM to GitHub Releases. No Sonatype credentials or signing keys are needed.
